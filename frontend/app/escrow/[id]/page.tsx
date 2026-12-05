@@ -198,7 +198,15 @@ export default function EscrowPage() {
       if (!response.ok) throw new Error("Backend failed to fetch IPFS file.");
       const json = parseEncryptedFilePayload(await response.json());
       const encryptedAesKeyObject = EthCrypto.cipher.parse(json.encryptedAesKey);
-      const aesKey = await EthCrypto.decryptWithPrivateKey(trimmedKey, encryptedAesKeyObject);
+      let aesKey: string;
+      try {
+        aesKey = await EthCrypto.decryptWithPrivateKey(trimmedKey, encryptedAesKeyObject);
+      } catch (error) {
+        if (error instanceof Error && error.message === "Bad MAC") {
+          throw new Error("This key does not match this file. Use the Client Decryption Key generated for this escrow.");
+        }
+        throw error;
+      }
       const decryptedBase64 = CryptoJS.AES.decrypt(json.encryptedFile, aesKey).toString(CryptoJS.enc.Utf8);
       const byteCharacters = atob(decryptedBase64);
       const byteNumbers = new Array(byteCharacters.length);

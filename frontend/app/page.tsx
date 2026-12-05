@@ -10,6 +10,9 @@ import { validateUploadFile } from "@/lib/fileValidation";
 import { formatUnits } from "viem";
 import { useEscrowCountdown } from "@/lib/useEscrowCountdown";
 
+const getEscrowPrivateKeyStorageKey = (escrowId: string) =>
+  `linkpe_demo_private_key:${escrowId}`;
+
 export default function Home() {
   const [splitPercent, setSplitPercent] = useState("");
   const [activeTab, setActiveTab] = useState("create");
@@ -60,12 +63,26 @@ export default function Home() {
   );
 
   useEffect(() => {
-    const savedKey = localStorage.getItem("linkpe_demo_private_key");
-    if (savedKey) setGeneratedPrivateKey(savedKey);
-    
     const savedEscrowId = localStorage.getItem("linkpe_active_escrow_id");
-    if (savedEscrowId) setActiveEscrowId(savedEscrowId);
+    if (!savedEscrowId) return;
+
+    const escrowKey = getEscrowPrivateKeyStorageKey(savedEscrowId);
+    if (!localStorage.getItem(escrowKey)) {
+      const legacyKey = localStorage.getItem("linkpe_demo_private_key");
+      if (legacyKey) {
+        localStorage.setItem(escrowKey, legacyKey);
+        localStorage.removeItem("linkpe_demo_private_key");
+      }
+    }
+    setActiveEscrowId(savedEscrowId);
   }, []);
+
+  useEffect(() => {
+    const savedKey = activeEscrowId
+      ? localStorage.getItem(getEscrowPrivateKeyStorageKey(activeEscrowId)) || ""
+      : "";
+    setGeneratedPrivateKey(savedKey);
+  }, [activeEscrowId]);
 
   useEffect(() => {
     if (stateNum > 0 && stateNum !== 5) {
@@ -160,16 +177,20 @@ export default function Home() {
     setLoadingAction("submit");
     setTxStatus("Encrypting file & uploading to IPFS...");
     try {
+      const escrowId = activeEscrowId;
       const demoClientIdentity = EthCrypto.createIdentity();
-      setGeneratedPrivateKey(demoClientIdentity.privateKey);
-      localStorage.setItem("linkpe_demo_private_key", demoClientIdentity.privateKey);
       const ipfsHash = await encryptAndUploadFile(file, demoClientIdentity.publicKey);
+      localStorage.setItem(
+        getEscrowPrivateKeyStorageKey(escrowId),
+        demoClientIdentity.privateKey,
+      );
+      setGeneratedPrivateKey(demoClientIdentity.privateKey);
       setTxStatus("Awaiting Rabby signature to submit work...");
       await writeContractAsync({
         address: ESCROW_ADDRESS,
         abi: escrowABI,
         functionName: "submitWork",
-        args: [activeEscrowId, ipfsHash], // Pass escrowId
+        args: [escrowId, ipfsHash],
       });
       setTxStatus("Success! Work submitted. 1-minute timer started.");
     } catch (error) {
@@ -192,7 +213,7 @@ export default function Home() {
         args: [activeEscrowId], // Pass escrowId
       });
       setTxStatus(`✅ Success! You received ${escrowAmount} USDC.`);
-      localStorage.removeItem("linkpe_demo_private_key");
+      localStorage.removeItem(getEscrowPrivateKeyStorageKey(activeEscrowId));
       localStorage.removeItem("linkpe_active_escrow_id"); // Clear ID so they can start a new one
     } catch (error: any) {
       console.error(error);
@@ -422,7 +443,7 @@ export default function Home() {
               </div>
               {generatedPrivateKey && (
                 <div className="mb-6 p-4 bg-yellow-900/10 border border-yellow-500/30 rounded-lg">
-                  <p className="text-sm text-yellow-400 font-medium mb-2">Client Decryption Key</p>
+                  <p className="text-sm text-yellow-400 font-medium mb-2">Client Decryption Key for this escrow</p>
                   <div className="flex gap-2">
                     <input value={generatedPrivateKey} readOnly className="flex-1 px-2 py-1.5 bg-black/40 rounded text-xs text-white/70 border border-white/5" />
                     <button onClick={() => { navigator.clipboard.writeText(generatedPrivateKey); setCopied(true); setTimeout(() => setCopied(false), 2000); }} className="px-3 bg-white/10 hover:bg-white/20 rounded text-xs font-medium transition-colors">{copied ? "Copied!" : "Copy"}</button>
