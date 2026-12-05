@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { useAccount, useWriteContract, useReadContracts, useBlock } from "wagmi"; // <-- Update import
+import { useAccount, useWriteContract, useReadContracts, useBlock } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { escrowABI } from "@/lib/abi";
 import { encryptAndUploadFile } from "@/lib/ipfs";
@@ -8,9 +8,7 @@ import { API_BASE_URL, ESCROW_ADDRESS, USDC_DECIMALS } from "@/lib/config";
 import EthCrypto from "eth-crypto";
 import { validateUploadFile } from "@/lib/fileValidation";
 import { formatUnits } from "viem";
-// import { useAccount, useWriteContract, useReadContracts, useBlock } from "wagmi";
-
-const TIME_LOCK_SECONDS = 60; // 1 minute
+import { useEscrowCountdown } from "@/lib/useEscrowCountdown";
 
 export default function Home() {
   const [splitPercent, setSplitPercent] = useState("");
@@ -26,7 +24,6 @@ export default function Home() {
   
   const [file, setFile] = useState<File | null>(null);
   const [txStatus, setTxStatus] = useState("");
-  const [remainingTime, setRemainingTime] = useState(0);
   const [generatedPrivateKey, setGeneratedPrivateKey] = useState("");
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState("");
@@ -55,16 +52,12 @@ export default function Home() {
   const submissionTimestamp = contractData?.[3]?.status === 'success' ? Number(contractData[3].result) : 0;
   const proposedSplit = contractData?.[4]?.status === 'success' ? Number(contractData[4].result) : 0;
 
-  // Get latest block timestamp from blockchain
   const { data: block } = useBlock({ blockTag: 'latest', query: { refetchInterval: 1000 } });
-  
-   useEffect(() => {
-    if (stateNum === 2 && submissionTimestamp > 0 && block?.timestamp) {
-      const expiryTime = BigInt(submissionTimestamp) + BigInt(TIME_LOCK_SECONDS);
-      const diff = expiryTime - block.timestamp;
-      setRemainingTime(Number(diff) > 0 ? Number(diff) : 0);
-    }
-  }, [stateNum, submissionTimestamp, block]);
+  const { remainingTime, isExpiredOnChain } = useEscrowCountdown(
+    stateNum,
+    submissionTimestamp,
+    block?.timestamp,
+  );
 
   useEffect(() => {
     const savedKey = localStorage.getItem("linkpe_demo_private_key");
@@ -421,8 +414,10 @@ export default function Home() {
                 <p className="text-xs text-white/50 mb-2">Auto-Release Timer</p>
                 {remainingTime > 0 ? (
                   <p className="font-mono text-yellow-400">{Math.floor(remainingTime / 86400)}d {Math.floor((remainingTime % 86400) / 3600)}h {Math.floor((remainingTime % 3600) / 60)}m {remainingTime % 60}s</p>
-                ) : (
+                ) : isExpiredOnChain ? (
                   <p className="text-green-400 font-medium">Time lock expired!</p>
+                ) : (
+                  <p className="text-yellow-400 font-medium">Waiting for blockchain confirmation of expiry.</p>
                 )}
               </div>
               {generatedPrivateKey && (
@@ -434,7 +429,7 @@ export default function Home() {
                   </div>
                 </div>
               )}
-              <button onClick={handleAutoRelease} disabled={loadingAction === "release" || remainingTime > 0} className="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+              <button onClick={handleAutoRelease} disabled={loadingAction === "release" || !isExpiredOnChain} className="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                 {loadingAction === "release" ? (<><Spinner /> Processing...</>) : "Claim Auto-Release"}
               </button>
             </div>

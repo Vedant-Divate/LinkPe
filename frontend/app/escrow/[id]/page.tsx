@@ -6,6 +6,7 @@ import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { escrowABI, usdcABI } from "@/lib/abi";
 import { formatUnits, parseUnits } from "viem";
 import { API_BASE_URL, ESCROW_ADDRESS, USDC_ADDRESS, USDC_DECIMALS } from "@/lib/config";
+import { useEscrowCountdown } from "@/lib/useEscrowCountdown";
 import EthCrypto from "eth-crypto";
 import CryptoJS from "crypto-js";
 import { parseEncryptedFilePayload, validatePrivateKey } from "@/lib/fileValidation";
@@ -21,10 +22,7 @@ export default function EscrowPage() {
   const [status, setStatus] = useState("");
   const [summary, setSummary] = useState("");
   const [decryptionKey, setDecryptionKey] = useState("");
-  const [remainingTime, setRemainingTime] = useState(0);
   const [clientEscrowList, setClientEscrowList] = useState<any[]>([]);
-
-  const TIME_LOCK_SECONDS = 60;
 
   // Read specific escrow fields using getter functions
   const { data: contractData } = useReadContracts({
@@ -48,16 +46,12 @@ export default function EscrowPage() {
   const proposedSplit = contractData?.[3]?.status === 'success' ? Number(contractData[3].result) : 0;
   const ipfsHash = contractData?.[4]?.status === 'success' ? contractData[4].result as string : "";
 
-  // Get latest block timestamp from blockchain
   const { data: block } = useBlock({ blockTag: 'latest', query: { refetchInterval: 1000 } });
-
-  useEffect(() => {
-    if (stateNum === 2 && submissionTimestamp > 0 && block?.timestamp) {
-      const expiryTime = BigInt(submissionTimestamp) + BigInt(TIME_LOCK_SECONDS);
-      const diff = expiryTime - block.timestamp;
-      setRemainingTime(Number(diff) > 0 ? Number(diff) : 0);
-    }
-  }, [stateNum, submissionTimestamp, block]);
+  const { remainingTime, isExpiredOnChain } = useEscrowCountdown(
+    stateNum,
+    submissionTimestamp,
+    block?.timestamp,
+  );
 
   useEffect(() => {
     if (escrowId) {
@@ -367,8 +361,10 @@ export default function EscrowPage() {
                     <p className="font-mono text-yellow-400 text-sm">
                       If you don't act, funds will auto-release in: {Math.floor(remainingTime / 86400)}d {Math.floor((remainingTime % 86400) / 3600)}h {Math.floor((remainingTime % 3600) / 60)}m {remainingTime % 60}s
                     </p>
-                  ) : (
+                  ) : isExpiredOnChain ? (
                     <p className="text-green-400 font-medium text-sm">Time lock expired! The freelancer can now claim funds.</p>
+                  ) : (
+                    <p className="text-yellow-400 font-medium text-sm">Waiting for blockchain confirmation of expiry.</p>
                   )}
                 </div>
                 <div className="p-4 bg-black/30 rounded-lg border border-white/10">
