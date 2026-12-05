@@ -106,7 +106,7 @@ app.get("/api/ipfs/:hash", async (req, res) => {
     const data = await response.text();
     try {
       const payload = JSON.parse(data);
-      if (!payload || typeof payload !== "object" || typeof payload.encryptedFile !== "string" || typeof payload.encryptedAesKey !== "string" || typeof payload.fileName !== "string") {
+      if (!payload || typeof payload !== "object" || typeof payload.encryptedFile !== "string" || typeof payload.encryptedAesKey !== "string" || (payload.fileName !== undefined && typeof payload.fileName !== "string")) {
         return res.status(422).json({ error: "IPFS payload is not a valid encrypted work package" });
       }
       res.type("application/json").json(payload);

@@ -4,7 +4,7 @@ const PRIVATE_KEY_PATTERN = /^0x[0-9a-fA-F]{64}$/;
 export type EncryptedFilePayload = {
   encryptedFile: string;
   encryptedAesKey: string;
-  fileName: string;
+  fileName?: string;
 };
 
 export function validateUploadFile(file: File) {
@@ -27,14 +27,13 @@ export function parseEncryptedFilePayload(value: unknown): EncryptedFilePayload 
     !payload.encryptedFile ||
     typeof payload.encryptedAesKey !== "string" ||
     !payload.encryptedAesKey ||
-    typeof payload.fileName !== "string" ||
-    !payload.fileName.trim()
+    (payload.fileName !== undefined && typeof payload.fileName !== "string")
   ) {
     throw new Error("IPFS payload is missing required encrypted file fields.");
   }
   return {
     encryptedFile: payload.encryptedFile,
     encryptedAesKey: payload.encryptedAesKey,
-    fileName: payload.fileName,
+    fileName: typeof payload.fileName === "string" ? payload.fileName : undefined,
   };
 }
