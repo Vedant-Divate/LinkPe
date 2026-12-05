@@ -33,11 +33,15 @@ contract LinkPeEscrow is ReentrancyGuard {
     event FundsReleased(address indexed to, uint256 amount);
 
     constructor(address _usdc) {
+        require(_usdc != address(0), "Invalid USDC address");
         usdc = IERC20(_usdc);
     }
 
     function createAndFundEscrow(string memory _escrowId, address _freelancer, uint256 _amount) external nonReentrant {
         require(escrows[_escrowId].client == address(0), "Escrow already exists");
+        require(bytes(_escrowId).length > 0, "Escrow ID required");
+        require(_freelancer != address(0), "Invalid freelancer");
+        require(_amount > 0, "Amount must be positive");
         
         escrows[_escrowId] = Escrow({
             freelancer: _freelancer,
@@ -58,6 +62,7 @@ contract LinkPeEscrow is ReentrancyGuard {
         Escrow storage e = escrows[_escrowId];
         require(msg.sender == e.freelancer, "Only freelancer can submit");
         require(e.state == State.Funded, "Escrow not funded");
+        require(bytes(_ipfsHash).length > 0, "IPFS hash required");
 
         e.state = State.Submitted;
         e.submissionTimestamp = block.timestamp;

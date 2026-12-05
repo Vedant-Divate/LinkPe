@@ -4,8 +4,8 @@ import { useParams } from "next/navigation";
 import { useAccount, useWriteContract, useReadContracts, useBlock } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { escrowABI, usdcABI } from "@/lib/abi";
-import { parseUnits } from "viem";
-import { API_BASE_URL, ESCROW_ADDRESS, USDC_ADDRESS } from "@/lib/config";
+import { formatUnits, parseUnits } from "viem";
+import { API_BASE_URL, ESCROW_ADDRESS, USDC_ADDRESS, USDC_DECIMALS } from "@/lib/config";
 import EthCrypto from "eth-crypto";
 import CryptoJS from "crypto-js";
 import { parseEncryptedFilePayload, validatePrivateKey } from "@/lib/fileValidation";
@@ -43,7 +43,7 @@ export default function EscrowPage() {
 
   const stateNum = contractData?.[0]?.status === 'success' ? Number(contractData[0].result) : -1;
   const escrowAmountBigInt = contractData?.[1]?.status === 'success' ? contractData[1].result as bigint : 0n;
-  const escrowAmount = Number(escrowAmountBigInt / 1000000000000000000n);
+  const escrowAmount = Number(formatUnits(escrowAmountBigInt, USDC_DECIMALS));
   const submissionTimestamp = contractData?.[2]?.status === 'success' ? Number(contractData[2].result) : 0;
   const proposedSplit = contractData?.[3]?.status === 'success' ? Number(contractData[3].result) : 0;
   const ipfsHash = contractData?.[4]?.status === 'success' ? contractData[4].result as string : "";
@@ -102,9 +102,9 @@ export default function EscrowPage() {
     setLoadingAction("fund");
     setStatus("1/2: Approving USDC...");
     try {
-      await writeContractAsync({ address: USDC_ADDRESS, abi: usdcABI, functionName: "approve", args: [ESCROW_ADDRESS, parseUnits(escrowData.amount.toString(), 18)] });
+      await writeContractAsync({ address: USDC_ADDRESS, abi: usdcABI, functionName: "approve", args: [ESCROW_ADDRESS, parseUnits(escrowData.amount.toString(), USDC_DECIMALS)] });
       setStatus("2/2: Funding Escrow...");
-      await writeContractAsync({ address: ESCROW_ADDRESS, abi: escrowABI, functionName: "createAndFundEscrow", args: [escrowId, escrowData.freelancerAddress, parseUnits(escrowData.amount.toString(), 18)] });
+      await writeContractAsync({ address: ESCROW_ADDRESS, abi: escrowABI, functionName: "createAndFundEscrow", args: [escrowId, escrowData.freelancerAddress, parseUnits(escrowData.amount.toString(), USDC_DECIMALS)] });
       setStatus("Success! Escrow funded.");
       setSummary(`✅ Escrow Funded: You locked ${escrowData.amount} USDC.`);
     } catch (error: any) {
@@ -229,7 +229,7 @@ export default function EscrowPage() {
   const mintTestUsdc = async () => {
     setLoadingAction("mint");
     try {
-      await writeContractAsync({ address: USDC_ADDRESS, abi: usdcABI, functionName: "mint", args: [address, parseUnits("1000", 18)] });
+      await writeContractAsync({ address: USDC_ADDRESS, abi: usdcABI, functionName: "mint", args: [address, parseUnits("1000", USDC_DECIMALS)] });
       alert("Minted 1000 test USDC!");
     } catch (e: any) {
       console.error(e);

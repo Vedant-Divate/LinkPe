@@ -22,7 +22,7 @@ async function main() {
 
     console.log("Deploying Mock USDC for local development...");
     const MockToken = await ethers.getContractFactory("MockERC20");
-    const mockUsdc = await MockToken.deploy("Mock USDC", "USDC", 18);
+    const mockUsdc = await MockToken.deploy("Mock USDC", "USDC", 6);
     await mockUsdc.waitForDeployment();
     usdcAddress = await mockUsdc.getAddress();
     console.log("Mock USDC deployed to:", usdcAddress);

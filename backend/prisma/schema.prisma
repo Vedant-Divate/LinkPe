@@ -10,7 +10,7 @@ datasource db {
 model EscrowLink {
   id                String   @id @default(uuid())
   freelancerAddress String
-  amount            Int
+  amount            Float
   description       String
   status            String   @default("Pending")
   createdAt         DateTime @default(now())

@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 
 describe("LinkPeEscrow", function () {
-  const amount = ethers.parseUnits("100", 18);
+  const amount = ethers.parseUnits("100", 6);
   const escrowId = "escrow-test-1";
   let escrow;
   let mockUsdc;
@@ -13,7 +13,7 @@ describe("LinkPeEscrow", function () {
     [freelancer, client] = await ethers.getSigners();
 
     const MockToken = await ethers.getContractFactory("MockERC20");
-    mockUsdc = await MockToken.deploy("Mock USDC", "USDC", 18);
+    mockUsdc = await MockToken.deploy("Mock USDC", "USDC", 6);
     await mockUsdc.waitForDeployment();
 
     const Escrow = await ethers.getContractFactory("LinkPeEscrow");
@@ -80,7 +80,32 @@ describe("LinkPeEscrow", function () {
     await escrow.connect(client).acceptSplit(escrowId);
 
     expect(await escrow.getEscrowState(escrowId)).to.equal(3);
-    expect(await mockUsdc.balanceOf(freelancer.address)).to.equal(ethers.parseUnits("60", 18));
-    expect(await mockUsdc.balanceOf(client.address)).to.equal(ethers.parseUnits("40", 18));
+    expect(await mockUsdc.balanceOf(freelancer.address)).to.equal(ethers.parseUnits("60", 6));
+    expect(await mockUsdc.balanceOf(client.address)).to.equal(ethers.parseUnits("40", 6));
+  });
+
+  it("cancels a funded escrow with a 5 percent fee", async function () {
+    await fundEscrow();
+
+    await escrow.connect(freelancer).requestCancel(escrowId);
+
+    expect(await escrow.getEscrowState(escrowId)).to.equal(5);
+    expect(await mockUsdc.balanceOf(client.address)).to.equal(ethers.parseUnits("95", 6));
+    expect(await mockUsdc.balanceOf(await escrow.getAddress())).to.equal(ethers.parseUnits("5", 6));
+  });
+
+  it("rejects unauthorized work submission and invalid funding", async function () {
+    await expect(
+      escrow.connect(client).createAndFundEscrow(escrowId, ethers.ZeroAddress, amount),
+    ).to.be.revertedWith("Invalid freelancer");
+
+    await fundEscrow();
+    await expect(
+      escrow.connect(client).submitWork(escrowId, "QmUnauthorized"),
+    ).to.be.revertedWith("Only freelancer can submit");
+  });
+
+  it("uses six decimals for the mock USDC token", async function () {
+    expect(await mockUsdc.decimals()).to.equal(6);
   });
 });

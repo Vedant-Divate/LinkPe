@@ -23,9 +23,11 @@ app.get("/health", async (_req, res) => {
 // API Route: Create a new Escrow Link (Freelancer step)
 app.post("/api/escrow", async (req, res) => {
   const { freelancerAddress, amount, description } = req.body;
+  const scaledAmount = Number.isFinite(amount) ? amount * 1000000 : 0;
+  const hasValidPrecision = Math.abs(scaledAmount - Math.round(scaledAmount)) < 0.000001;
 
-  if (!/^0x[a-fA-F0-9]{40}$/.test(freelancerAddress || "") || !Number.isInteger(amount) || amount <= 0 || amount > 1000000000 || !description?.trim() || description.trim().length > 1000) {
-    return res.status(400).json({ error: "freelancerAddress, positive integer amount, and description are required" });
+  if (!/^0x[a-fA-F0-9]{40}$/.test(freelancerAddress || "") || !Number.isFinite(amount) || amount < 0.000001 || amount > 1000000000 || !hasValidPrecision || !description?.trim() || description.trim().length > 1000) {
+    return res.status(400).json({ error: "freelancerAddress, positive USDC amount with at most 6 decimals, and description are required" });
   }
 
   try {

@@ -4,9 +4,10 @@ import { useAccount, useWriteContract, useReadContracts, useBlock } from "wagmi"
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { escrowABI } from "@/lib/abi";
 import { encryptAndUploadFile } from "@/lib/ipfs";
-import { API_BASE_URL, ESCROW_ADDRESS } from "@/lib/config";
+import { API_BASE_URL, ESCROW_ADDRESS, USDC_DECIMALS } from "@/lib/config";
 import EthCrypto from "eth-crypto";
 import { validateUploadFile } from "@/lib/fileValidation";
+import { formatUnits } from "viem";
 // import { useAccount, useWriteContract, useReadContracts, useBlock } from "wagmi";
 
 const TIME_LOCK_SECONDS = 60; // 1 minute
@@ -50,7 +51,7 @@ export default function Home() {
   const stateNum = contractData?.[0]?.status === 'success' ? Number(contractData[0].result) : -1;
   const clientAddr = contractData?.[1]?.status === 'success' ? contractData[1].result as string : "";
   const escrowAmountBigInt = contractData?.[2]?.status === 'success' ? contractData[2].result as bigint : 0n;
-  const escrowAmount = Number(escrowAmountBigInt / 1000000000000000000n);
+  const escrowAmount = Number(formatUnits(escrowAmountBigInt, USDC_DECIMALS));
   const submissionTimestamp = contractData?.[3]?.status === 'success' ? Number(contractData[3].result) : 0;
   const proposedSplit = contractData?.[4]?.status === 'success' ? Number(contractData[4].result) : 0;
 
@@ -307,7 +308,7 @@ export default function Home() {
             <form onSubmit={generateLink} className="space-y-5">
               <div>
                 <label className="block text-xs font-medium text-white/70 mb-2">Amount (USDC)</label>
-                <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full px-3 py-2.5 bg-black/30 rounded-lg border border-white/10 focus:outline-none focus:border-blue-500 transition-colors" placeholder="e.g. 500" required />
+                <input type="number" min="0.000001" step="0.000001" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full px-3 py-2.5 bg-black/30 rounded-lg border border-white/10 focus:outline-none focus:border-blue-500 transition-colors" placeholder="e.g. 500" required />
               </div>
               <div>
                 <label className="block text-xs font-medium text-white/70 mb-2">Milestone Description</label>
