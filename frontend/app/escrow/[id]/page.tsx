@@ -24,7 +24,7 @@ export default function EscrowPage() {
   const [remainingTime, setRemainingTime] = useState(0);
   const [clientEscrowList, setClientEscrowList] = useState<any[]>([]);
 
-  const TIME_LOCK_SECONDS = 604800;
+  const TIME_LOCK_SECONDS = 60;
 
   // Read specific escrow fields using getter functions
   const { data: contractData } = useReadContracts({

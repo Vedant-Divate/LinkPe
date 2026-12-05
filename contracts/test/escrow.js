@@ -54,6 +54,23 @@ describe("LinkPeEscrow", function () {
     expect(await mockUsdc.balanceOf(freelancer.address)).to.equal(amount);
   });
 
+  it("auto-releases submitted work after the 1-minute demo lock", async function () {
+    await fundEscrow();
+    await escrow.connect(freelancer).submitWork(escrowId, "QmTimedHash");
+    const submissionTimestamp = Number(await escrow.getEscrowSubmissionTime(escrowId));
+
+    await ethers.provider.send("evm_setNextBlockTimestamp", [submissionTimestamp + 58]);
+    await ethers.provider.send("evm_mine", []);
+    await expect(escrow.connect(freelancer).autoReleaseFunds(escrowId))
+      .to.be.revertedWith("Time lock not expired");
+
+    await ethers.provider.send("evm_setNextBlockTimestamp", [submissionTimestamp + 60]);
+    await escrow.connect(freelancer).autoReleaseFunds(escrowId);
+
+    expect(await escrow.getEscrowState(escrowId)).to.equal(3);
+    expect(await mockUsdc.balanceOf(freelancer.address)).to.equal(amount);
+  });
+
   it("settles a disputed escrow using a proposed split", async function () {
     await fundEscrow();
 

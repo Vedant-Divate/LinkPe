@@ -9,7 +9,7 @@ import EthCrypto from "eth-crypto";
 import { validateUploadFile } from "@/lib/fileValidation";
 // import { useAccount, useWriteContract, useReadContracts, useBlock } from "wagmi";
 
-const TIME_LOCK_SECONDS = 604800; // 7 days
+const TIME_LOCK_SECONDS = 60; // 1 minute
 
 export default function Home() {
   const [splitPercent, setSplitPercent] = useState("");
@@ -177,7 +177,7 @@ export default function Home() {
         functionName: "submitWork",
         args: [activeEscrowId, ipfsHash], // Pass escrowId
       });
-      setTxStatus("Success! Work submitted. 7-day timer started.");
+      setTxStatus("Success! Work submitted. 1-minute timer started.");
     } catch (error) {
       console.error(error);
       setTxStatus("Transaction failed or rejected.");

@@ -7,8 +7,8 @@ import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 contract LinkPeEscrow is ReentrancyGuard {
     IERC20 public usdc;
     
-    // Use 0 for public demo testing, 604800 for production (7 days)
-    uint256 public constant TIME_LOCK = 0; 
+    // Short lock for demo testing; production should use a longer duration.
+    uint256 public constant TIME_LOCK = 60;
     
     enum State { Pending, Funded, Submitted, Released, Disputed, Cancelled }
     

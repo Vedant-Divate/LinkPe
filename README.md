@@ -266,6 +266,7 @@ This allows the app to separate:
 #### Release and auto-release
 
 Release is triggered when the client validates the submission or the configurable timer expires.
+Demo deployments use a 60-second timer after work submission; redeploy the contract for the updated timer to take effect.
 
 This introduces a time-based safety mechanism that reduces waiting friction while keeping the system auditable.
 
@@ -580,6 +581,8 @@ Typical deployment configuration includes:
 - network chain config
 - deployed USDC address
 - environment-specific metadata for Sepolia or a local Hardhat node
+
+Set `USDC_ADDRESS` when deploying to a non-local network; the deployment script only creates a mock USDC token on the local Hardhat network.
 
 ---
 
